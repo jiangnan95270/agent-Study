@@ -17,8 +17,14 @@
 package com.alibaba.cloud.ai.example.chat.zhipuai.controller;
 
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.zhipuai.ZhiPuAiChatOptions;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 
 import org.springframework.ai.chat.client.ChatClient;
@@ -41,6 +47,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class ZhiPuAiChatClientController {
 
 	private static final String DEFAULT_PROMPT = "你好，介绍下你自己！";
+
+	public record ChatRequest(String message, String conversationId) {
+	}
 
 	private final ChatClient zhipuAiChatClient;
 
@@ -94,6 +103,47 @@ public class ZhiPuAiChatClientController {
 
 		response.setCharacterEncoding("UTF-8");
 		return zhipuAiChatClient.prompt(DEFAULT_PROMPT).stream().content();
+	}
+
+	/**
+	 * 浏览器聊天页面：多轮对话（非流式）。
+	 */
+	@PostMapping("/chat")
+	public String chat(@RequestBody ChatRequest request) {
+
+		return zhipuAiChatClient.prompt(normalizeMessage(request.message()))
+				.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, normalizeConversationId(request.conversationId())))
+				.call()
+				.content();
+	}
+
+	/**
+	 * 浏览器聊天页面：多轮对话（流式）。
+	 */
+	@PostMapping(value = "/chat/stream", produces = MediaType.TEXT_PLAIN_VALUE)
+	public Flux<String> chatStream(@RequestBody ChatRequest request, HttpServletResponse response) {
+
+		response.setCharacterEncoding("UTF-8");
+		return zhipuAiChatClient.prompt(normalizeMessage(request.message()))
+				.advisors(a -> a.param(ChatMemory.CONVERSATION_ID, normalizeConversationId(request.conversationId())))
+				.stream()
+				.content();
+	}
+
+	private String normalizeMessage(String message) {
+
+		if (message == null || message.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "message 不能为空");
+		}
+		return message.trim();
+	}
+
+	private String normalizeConversationId(String conversationId) {
+
+		if (conversationId == null || conversationId.isBlank()) {
+			return "default";
+		}
+		return conversationId.trim();
 	}
 
 }
