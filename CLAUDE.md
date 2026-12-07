@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # CLAUDE.md
 
 此文件为 Claude Code (claude.ai/code) 在处理此代码库时提供指导。

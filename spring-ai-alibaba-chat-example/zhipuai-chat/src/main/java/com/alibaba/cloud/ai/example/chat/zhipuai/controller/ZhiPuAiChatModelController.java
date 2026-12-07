@@ -81,7 +81,7 @@ public class ZhiPuAiChatModelController {
 
         ZhiPuAiChatOptions customOptions = ZhiPuAiChatOptions.builder()
                 .topP(0.7)
-                .model("glm-4-flash")
+                .model("glm-5.3-flash")
                 .maxTokens(1000)
                 .temperature(0.8)
                 .build();
